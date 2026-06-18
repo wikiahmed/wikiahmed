@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaS Cinematic Auto-Demo | Premium Agency Style</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&family=Space+Grotesk:wght@700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: #050505;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* 3D Canvas Background */
+        #webgl-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;
+        }
+
+        /* Cinematic Overlays */
+        .vignette {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, transparent 30%, #000 90%);
+            z-index: 2; pointer-events: none;
+        }
+        .grain {
+            position: fixed; top: -50%; left: -50%; width: 200%; height: 200%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
+            z-index: 3; pointer-events: none;
+            animation: grain 0.4s steps(1) infinite;
+        }
+        @keyframes grain {
+            0% { transform: translate(0, 0); } 10% { transform: translate(-5%, -10%); }
+            20% { transform: translate(-15%, 5%); } 30% { transform: translate(7%, -25%); }
+            40% { transform: translate(-5%, 25%); } 50% { transform: translate(-15%, 10%); }
+            60% { transform: translate(15%, 0%); } 70% { transform: translate(0%, 15%); }
+            80% { transform: translate(3%, 35%); } 90% { transform: translate(-10%, 10%); }
+            100% { transform: translate(0, 0); }
+        }
+
+        /* Content Layer */
+        .content-layer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 10; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; pointer-events: none;
+            perspective: 1000px;
+        }
+
+        /* Typography Classes */
+        .scene-container {
+            position: absolute; text-align: center; width: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+
+        .text-small {
+            font-size: 1rem; letter-spacing: 0.4em; color: #4FD1C5; font-weight: 600;
+            margin-bottom: 20px; text-transform: uppercase; font-family: 'Space Grotesk', sans-serif;
+        }
+        .text-large {
+            font-size: 4.5vw; font-weight: 800; line-height: 1.1;
+            background: linear-gradient(135deg, #ffffff 0%, #a5a5a5 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .text-accent { color: #4FD1C5; -webkit-text-fill-color: #4FD1C5; }
+
+        /* SaaS UI Mockups (Hidden by default) */
+        .saas-ui-group {
+            position: absolute; width: 800px; height: 500px;
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0; visibility: hidden;
+        }
+
+        /* Glass Card Style */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            position: absolute;
+        }
+
+        /* Dashboard Layout */
+        .dashboard-main {
+            width: 600px; height: 350px;
+            z-index: 2;
+            display: flex; flex-direction: column; padding: 30px;
+        }
+        .dash-header {
+            height: 40px; width: 100%; border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 20px; display: flex; gap: 10px; align-items: center;
+        }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background: #333; }
+        .dot.red { background: #FF5F56; } .dot.yellow { background: #FFBD2E; } .dot.green { background: #27C93F; }
+        
+        .chart-area {
+            flex: 1; position: relative;
+            display: flex; align-items: flex-end; justify-content: space-between; gap: 15px;
+        }
+        .bar {
+            width: 100%; background: linear-gradient(to top, #4FD1C5, rgba(79, 209, 197, 0.1));
+            border-radius: 5px 5px 0 0; transform-origin: bottom; transform: scaleY(0);
+        }
+
+        /* Floating Cards */
+        .float-card-1 {
+            width: 200px; height: 120px; top: -50px; right: -80px; z-index: 3;
+            padding: 20px; display: flex; flex-direction: column; justify-content: center;
+        }
+        .float-card-2 {
+            width: 180px; height: 100px; bottom: -40px; left: -60px; z-index: 1;
+            padding: 15px; display: flex; align-items: center; gap: 15px;
+        }
+
+        .stat-val { font-size: 1.8rem; font-weight: 700; color: #fff; }
+        .stat-label { font-size: 0.7rem; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: #4FD1C5; }
+        .lines { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+        .line { height: 6px; background: rgba(255,255,255,0.2); border-radius: 3px; }
+        .line.short { width: 60%; }
+
+        /* Final Logo Reveal */
+        .logo-reveal {
+            position: absolute; text-align: center; opacity: 0;
+        }
+        .logo-main {
+            font-family: 'Space Grotesk', sans-serif; font-size: 6vw; font-weight: 700; letter-spacing: -0.05em;
+            background: linear-gradient(135deg, #4FD1C5 0%, #fff 50%, #4FD1C5 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 60px rgba(79, 209, 197, 0.4);
+        }
+        .logo-sub {
+            font-size: 1.2rem; letter-spacing: 0.5em; color: #888; margin-top: 20px; font-weight: 300; text-transform: uppercase;
+        }
+        .cta-btn {
+            margin-top: 40px; padding: 15px 50px; background: #4FD1C5; color: #000;
+            border: none; border-radius: 50px; font-weight: 700; font-size: 1rem;
+            cursor: pointer; transform: scale(0);
+            box-shadow: 0 0 30px rgba(79, 209, 197, 0.5);
+        }
+
+        /* Controls */
+        .controls {
+            position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+            z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 15px;
+        }
+        .play-btn {
+            padding: 10px 30px; background: rgba(255, 255, 255, 0.1); color: #fff; 
+            border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 30px; 
+            font-size: 0.7rem; letter-spacing: 2px; cursor: pointer; backdrop-filter: blur(5px);
+            transition: all 0.3s; text-transform: uppercase;
+        }
+        .play-btn:hover { background: #4FD1C5; color: #000; border-color: #4FD1C5; }
+        .progress-track { width: 200px; height: 2px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+        .progress-fill { width: 0%; height: 100%; background: #4FD1C5; }
+    </style>
+</head>
+<body>
+
+    <canvas id="webgl-canvas"></canvas>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+
+    <div class="content-layer">
+        
+        <!-- Scene 1: Text Intro -->
+        <div class="scene-container" id="scene1">
+            <div class="text-small">The Future of Analytics</div>
+            <div class="text-large">DATA DRIVEN.<br><span class="text-accent">DECISION READY.</span></div>
+        </div>
+
+        <!-- Scene 2: UI Dashboard Assembly -->
+        <div class="saas-ui-group" id="scene2">
+            <!-- Main Dashboard -->
+            <div class="glass-card dashboard-main">
+                <div class="dash-header">
+                    <div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div>
+                </div>
+                <div class="chart-area">
+                    <div class="bar" style="height: 40%"></div>
+                    <div class="bar" style="height: 60%"></div>
+                    <div class="bar" style="height: 35%"></div>
+                    <div class="bar" style="height: 80%"></div>
+                    <div class="bar" style="height: 55%"></div>
+                    <div class="bar" style="height: 90%"></div>
+                    <div class="bar" style="height: 70%"></div>
+                </div>
+            </div>
+            
+            <!-- Floating Card 1 -->
+            <div class="glass-card float-card-1">
+                <div class="stat-label">Total Revenue</div>
+                <div class="stat-val">$124,500</div>
+                <div style="font-size: 0.8rem; color: #4FD1C5; margin-top: 5px;">▲ +24% this week</div>
+            </div>
+
+            <!-- Floating Card 2 -->
+            <div class="glass-card float-card-2">
+                <div class="avatar"></div>
+                <div class="lines">
+                    <div class="line"></div>
+                    <div class="line short"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scene 3: Logo & CTA -->
+        <div class="logo-reveal" id="scene3">
+            <div class="logo-main">NEXUS AI</div>
+            <div class="logo-sub">Intelligent Analytics Platform</div>
+            <button class="cta-btn">START FREE TRIAL</button>
+        </div>
+
+    </div>
+
+    <div class="controls">
+        <button class="play-btn" id="playBtn">▶ Watch Demo</button>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <script>
+        // --- THREE.JS SETUP (Abstract Tech Background) ---
+        const canvas = document.getElementById('webgl-canvas');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x050505, 0.04);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 0, 15);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+
+        // Create a complex wireframe sphere network
+        const geometry = new THREE.IcosahedronGeometry(4, 2);
+        const material = new THREE.MeshBasicMaterial({
+            color: 0x4FD1C5,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.15
+        });
+        const sphere = new THREE.Mesh(geometry, material);
+        scene.add(sphere);
+
+        // Add particles
+        const particlesGeo = new THREE.BufferGeometry();
+        const particlesCount = 700;
+        const posArray = new Float32Array(particlesCount * 3);
+        for(let i = 0; i < particlesCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 25;
+        }
+        particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const particlesMat = new THREE.PointsMaterial({
+            size: 0.03, color: 0xffffff, transparent: true, opacity: 0.6
+        });
+        const particles = new THREE.Points(particlesGeo, particlesMat);
+        scene.add(particles);
+
+        // Lighting
+        const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambient);
+        const pointLight = new THREE.PointLight(0x4FD1C5, 2);
+        pointLight.position.set(5, 5, 5);
+        scene.add(pointLight);
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            sphere.rotation.y += 0.002;
+            sphere.rotation.x += 0.001;
+            particles.rotation.y -= 0.0005;
+            renderer.render(scene, camera);
+        }
+        animate3D();
+
+        // --- GSAP CINEMATIC TIMELINE ---
+        const tl = gsap.timeline({
+            paused: true,
+            onUpdate: () => {
+                document.getElementById('progressFill').style.width = (tl.progress() * 100) + '%';
+            },
+            onComplete: () => {
+                document.getElementById('playBtn').textContent = '↺ REPLAY DEMO';
+                document.getElementById('playBtn').style.opacity = '1';
+                document.getElementById('playBtn').style.pointerEvents = 'auto';
+            }
+        });
+
+        // SCENE 1: INTRO (0s - 3s)
+        tl.from("#scene1 .text-small", { y: 20, opacity: 0, duration: 1, ease: "power3.out" }, 0);
+        tl.from("#scene1 .text-large", { y: 50, opacity: 0, filter: "blur(10px)", duration: 1.5, ease: "power4.out" }, 0.3);
+        tl.to("#scene1", { opacity: 0, duration: 1, delay: 1.5 }, 2);
+        
+        // Camera Zoom In during intro
+        tl.to(camera.position, { z: 10, duration: 3, ease: "power2.inOut" }, 0);
+
+        // SCENE 2: DASHBOARD ASSEMBLY (3s - 8s)
+        tl.set("#scene2", { visibility: "visible" }, 3);
+        
+        // Fade in main container
+        tl.to("#scene2", { opacity: 1, duration: 0.5 }, 3.2);
+
+        // Animate Main Card popping in
+        tl.from(".dashboard-main", { 
+            scale: 0.8, opacity: 0, rotationX: 15, duration: 1.5, ease: "back.out(1.2)" 
+        }, 3.3);
+
+        // Animate Bars growing up
+        tl.to(".bar", {
+            scaleY: 1, duration: 1.2, stagger: 0.1, ease: "power3.out"
+        }, 4);
+
+        // Float Card 1 enters from right
+        tl.from(".float-card-1", {
+            x: 100, opacity: 0, rotation: 10, duration: 1, ease: "power3.out"
+        }, 4.5);
+
+        // Float Card 2 enters from left
+        tl.from(".float-card-2", {
+            x: -100, opacity: 0, rotation: -10, duration: 1, ease: "power3.out"
+        }, 4.8);
+
+        // 3D Sphere spins faster and moves back
+        tl.to(sphere.rotation, { y: 3, duration: 5 }, 3);
+        tl.to(camera.position, { z: 12, duration: 4, ease: "power2.inOut" }, 3);
+
+        // Clear Scene 2
+        tl.to("#scene2", { opacity: 0, scale: 1.1, filter: "blur(20px)", duration: 1 }, 7);
+
+        // SCENE 3: LOGO REVEAL (8s - 12s)
+        tl.set("#scene3", { visibility: "visible" }, 8);
+        
+        tl.from(".logo-main", {
+            y: 50, opacity: 0, filter: "blur(20px)", scale: 0.8, duration: 1.5, ease: "power4.out"
+        }, 8.2);
+
+        tl.from(".logo-sub", {
+            y: 20, opacity: 0, duration: 1, ease: "power3.out"
+        }, 8.8);
+
+        tl.to(".cta-btn", {
+            scale: 1, duration: 0.8, ease: "elastic.out(1, 0.5)"
+        }, 9.5);
+
+        // Final Camera Push
+        tl.to(camera.position, { z: 8, duration: 4, ease: "power2.inOut" }, 8);
+
+        // Controls Logic
+        const playBtn = document.getElementById('playBtn');
+        playBtn.addEventListener('click', () => {
+            if (tl.progress() === 1) tl.restart();
+            else tl.play();
+            playBtn.style.opacity = '0';
+            playBtn.style.pointerEvents = 'none';
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>

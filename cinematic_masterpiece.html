@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinematic SaaS Masterpiece | Auto-Sequence</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #050507;
+            --primary: #6366f1;
+            --accent: #ec4899;
+            --cyan: #06b6d4;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow: hidden; /* No scroll, pure cinema */
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+        }
+
+        /* Background Effects */
+        .ambient-light {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0;
+            z-index: 0;
+        }
+        .light-1 { background: var(--primary); top: -20%; left: -10%; }
+        .light-2 { background: var(--accent); bottom: -20%; right: -10%; }
+        .light-3 { background: var(--cyan); top: 40%; left: 40%; width: 400px; height: 400px; }
+
+        /* Grid Overlay */
+        .grid-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(var(--border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0;
+            z-index: 1;
+            mask-image: radial-gradient(circle, black 40%, transparent 80%);
+        }
+
+        /* Main Stage */
+        #stage {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px;
+        }
+
+        /* Scene Containers */
+        .scene {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        /* --- SCENE 1: Hero Assembly --- */
+        .hero-content {
+            text-align: center;
+            z-index: 20;
+        }
+        
+        .hero-title {
+            font-size: 5rem;
+            font-weight: 800;
+            letter-spacing: -2px;
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            transform: translateY(50px);
+            opacity: 0;
+            margin-bottom: 20px;
+        }
+
+        .hero-subtitle {
+            font-size: 1.5rem;
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto;
+            transform: translateY(30px);
+            opacity: 0;
+        }
+
+        .floating-ui {
+            position: absolute;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            opacity: 0;
+        }
+
+        .ui-card-1 { top: 20%; left: 20%; width: 200px; height: 120px; transform: rotate(-10deg) translateZ(-50px); }
+        .ui-card-2 { bottom: 25%; right: 20%; width: 240px; height: 140px; transform: rotate(5deg) translateZ(-80px); }
+        .ui-card-3 { top: 15%; right: 25%; width: 160px; height: 160px; border-radius: 50%; transform: translateZ(-30px); }
+
+        .skeleton-line {
+            height: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 5px;
+            margin-bottom: 10px;
+            width: 0%;
+        }
+
+        /* --- SCENE 2: Data Visualization --- */
+        .dashboard-container {
+            width: 800px;
+            height: 450px;
+            background: rgba(15, 15, 20, 0.8);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(99, 102, 241, 0.2);
+            transform: scale(0.8) rotateX(20deg);
+            opacity: 0;
+        }
+
+        .dash-header {
+            height: 50px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            gap: 10px;
+        }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background: #333; }
+        .dot.red { background: #ef4444; }
+        .dot.yellow { background: #f59e0b; }
+        .dot.green { background: #10b981; }
+
+        .dash-body {
+            padding: 30px;
+            display: flex;
+            gap: 20px;
+            height: calc(100% - 50px);
+        }
+
+        .chart-area {
+            flex: 2;
+            position: relative;
+            border-right: 1px solid var(--border);
+            pright: 20px;
+        }
+
+        .svg-chart {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        .chart-path {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 4;
+            stroke-linecap: round;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            filter: drop-shadow(0 0 10px var(--primary));
+        }
+
+        .chart-area-fill {
+            fill: url(#gradient);
+            opacity: 0;
+        }
+
+        .stat-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .stat-item {
+            background: var(--glass);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transform: translateX(50px);
+            opacity: 0;
+        }
+
+        .stat-val { font-size: 2rem; font-weight: bold; color: var(--cyan); }
+        .stat-label { font-size: 0.9rem; color: var(--text-muted); }
+
+        /* Floating Particles for Scene 2 */
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            opacity: 0;
+        }
+
+        /* --- SCENE 3: Network & Ecosystem --- */
+        .network-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .central-node {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            box-shadow: 0 0 60px var(--primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            z-index: 5;
+            transform: scale(0);
+        }
+
+        .satellite-node {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: #1e1e24;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8rem;
+            color: white;
+            opacity: 0;
+            transform: scale(0);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .connection-line {
+            position: absolute;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            transform-origin: 0 50%;
+            width: 0;
+            opacity: 0.5;
+        }
+
+        /* --- SCENE 4: Final CTA --- */
+        .final-cta {
+            text-align: center;
+            z-index: 30;
+            transform: scale(0.9);
+            opacity: 0;
+        }
+
+        .final-headline {
+            font-size: 4rem;
+            font-weight: 900;
+            margin-bottom: 20px;
+            background: linear-gradient(to right, #fff, var(--cyan), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-glow {
+            padding: 18px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.5);
+            transition: transform 0.3s;
+        }
+
+        .btn-glow::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: 0.5s;
+        }
+
+        .btn-glow:hover::before {
+            left: 100%;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            z-index: 100;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--primary), var(--cyan));
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        .replay-btn {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            opacity: 0;
+            z-index: 100;
+            transition: all 0.3s;
+        }
+        .replay-btn:hover {
+            color: white;
+            border-color: white;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Ambient Background -->
+    <div class="ambient-light light-1"></div>
+    <div class="ambient-light light-2"></div>
+    <div class="ambient-light light-3"></div>
+    <div class="grid-overlay"></div>
+
+    <!-- Main Stage -->
+    <div id="stage">
+        
+        <!-- Scene 1: Hero Assembly -->
+        <div class="scene scene-1">
+            <div class="floating-ui ui-card-1">
+                <div class="skeleton-line" style="width: 60%"></div>
+                <div class="skeleton-line" style="width: 80%"></div>
+                <div class="skeleton-line" style="width: 40%"></div>
+            </div>
+            <div class="floating-ui ui-card-2">
+                <div style="height: 60%; background: rgba(255,255,255,0.05); border-radius: 8px; margin-bottom: 10px;"></div>
+                <div class="skeleton-line" style="width: 50%"></div>
+            </div>
+            <div class="floating-ui ui-card-3">
+                <div style="width: 100%; height: 100%; border-radius: 50%; border: 2px dashed rgba(255,255,255,0.2);"></div>
+            </div>
+
+            <div class="hero-content">
+                <h1 class="hero-title">NEXUS AI</h1>
+                <p class="hero-subtitle">The future of automated intelligence is here. <br>Seamless. Powerful. Instant.</p>
+            </div>
+        </div>
+
+        <!-- Scene 2: Dashboard Data -->
+        <div class="scene scene-2">
+            <div class="dashboard-container">
+                <div class="dash-header">
+                    <div class="dot red"></div>
+                    <div class="dot yellow"></div>
+                    <div class="dot green"></div>
+                </div>
+                <div class="dash-body">
+                    <div class="chart-area">
+                        <svg class="svg-chart" viewBox="0 0 400 200" preserveAspectRatio="none">
+                            <defs>
+                                <linearGradient id="gradient" x1="0" x2="0" y1="0" y2="1">
+                                    <stop offset="0%" stop-color="#6366f1" stop-opacity="0.5"/>
+                                    <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+                                </linearGradient>
+                            </defs>
+                            <path class="chart-path" d="M0,150 C50,140 80,160 120,100 C160,40 200,80 240,50 C280,20 320,60 360,20 C380,10 390,5 400,0" />
+                            <path class="chart-area-fill" d="M0,150 C50,140 80,160 120,100 C160,40 200,80 240,50 C280,20 320,60 360,20 C380,10 390,5 400,0 L400,200 L0,200 Z" />
+                        </svg>
+                        <!-- Particles will be injected here via JS -->
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-item">
+                            <div class="stat-val" data-target="98.5">0</div>
+                            <div class="stat-label">Efficiency Score</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-val" data-target="240">0</div>
+                            <div class="stat-label">Active Nodes</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-val" data-target="1.2">0</div>
+                            <div class="stat-label">Sec Latency</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scene 3: Network Ecosystem -->
+        <div class="scene scene-3">
+            <div class="network-container" id="network-root">
+                <div class="central-node">CORE</div>
+                <!-- Satellites injected via JS -->
+            </div>
+        </div>
+
+        <!-- Scene 4: Final CTA -->
+        <div class="scene scene-4">
+            <div class="final-cta">
+                <h2 class="final-headline">Ready to Scale?</h2>
+                <button class="btn-glow">Start Free Trial</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- UI Controls -->
+    <div class="progress-container">
+        <div class="progress-bar"></div>
+    </div>
+    <button class="replay-btn" onclick="restartSequence()">Replay Demo</button>
+
+    <script>
+        // Setup GSAP Defaults
+        gsap.defaults({ ease: "power3.inOut" });
+
+        const tl = gsap.timeline({
+            onComplete: showReplay
+        });
+
+        // --- ACT 1: INTRO & ASSEMBLY ---
+        tl.to(".ambient-light", { opacity: 0.6, duration: 2, stagger: 0.5 })
+          .to(".grid-overlay", { opacity: 0.3, duration: 1.5 }, "-=1")
+          
+          // Float cards fly in
+          .to(".ui-card-1", { opacity: 1, rotation: -5, x: 0, y: 0, duration: 1.2, transformPerspective: 1000 }, "assemble")
+          .to(".ui-card-2", { opacity: 1, rotation: 5, x: 0, y: 0, duration: 1.2, delay: 0.2 }, "assemble")
+          .to(".ui-card-3", { opacity: 1, scale: 1, duration: 1.2, delay: 0.4 }, "assemble")
+          
+          // Skeleton loading effect inside cards
+          .to(".skeleton-line", { width: "100%", duration: 0.8, stagger: 0.2 }, "-=0.5")
+          
+          // Text Reveal
+          .to(".hero-title", { opacity: 1, y: 0, duration: 1, letterSpacing: "-2px" }, "text-reveal")
+          .to(".hero-subtitle", { opacity: 1, y: 0, duration: 1 }, "-=0.6")
+          
+          // Hold for a moment then fade out Scene 1
+          .to(".scene-1", { opacity: 0, duration: 1, delay: 1 })
+          .set(".scene-1", { visibility: "hidden" });
+
+        // --- ACT 2: DASHBOARD DATA ---
+        tl.set(".scene-2", { visibility: "visible" })
+          .to(".dashboard-container", { opacity: 1, scale: 1, rotationX: 0, duration: 1.5 })
+          
+          // Draw the chart line
+          .to(".chart-path", { strokeDashoffset: 0, duration: 2, ease: "power2.inOut" }, "data-flow")
+          .to(".chart-area-fill", { opacity: 1, duration: 1 }, "data-flow")
+          
+          // Animate Stats Count Up
+          .to(".stat-item", { opacity: 1, x: 0, stagger: 0.3, duration: 0.8 }, "stats")
+          .to(".stat-val", { 
+              innerText: function(i, target) { return target.getAttribute('data-target'); }, 
+              duration: 1.5, 
+              snap: { innerText: 0.1 }, 
+              scramble: { trigger: ".stat-val" }, // Requires ScramblePlugin usually, simulating here with simple tween logic below if plugin missing
+              onUpdate: function() {
+                  this.targets().forEach(target => {
+                      const current = parseFloat(this.progress() * target.getAttribute('data-target'));
+                      target.innerText = current.toFixed(1);
+                  });
+              }
+          }, "stats+=0.3")
+          
+          // Add floating particles manually for effect
+          .add(() => {
+              const chartArea = document.querySelector('.chart-area');
+              for(let i=0; i<20; i++) {
+                  let p = document.createElement('div');
+                  p.className = 'particle';
+                  p.style.left = Math.random() * 100 + '%';
+                  p.style.top = Math.random() * 100 + '%';
+                  chartArea.appendChild(p);
+                  gsap.to(p, {
+                      y: -100,
+                      opacity: 0,
+                      duration: 1 + Math.random(),
+                      repeat: -1,
+                      delay: Math.random()
+                  });
+              }
+          }, "data-flow")
+
+          .to(".scene-2", { opacity: 0, duration: 1, delay: 1.5 })
+          .set(".scene-2", { visibility: "hidden" });
+
+        // --- ACT 3: NETWORK ECOSYSTEM ---
+        tl.set(".scene-3", { visibility: "visible" })
+          .to(".central-node", { scale: 1, duration: 0.8, ease: "back.out(1.7)" })
+          
+          // Create satellites dynamically
+          .add(() => {
+              const root = document.getElementById('network-root');
+              const positions = [
+                  {top: '20%', left: '30%'}, {top: '20%', right: '30%'},
+                  {bottom: '20%', left: '30%'}, {bottom: '20%', right: '30%'},
+                  {top: '50%', left: '15%'}, {top: '50%', right: '15%'}
+              ];
+              
+              positions.forEach((pos, i) => {
+                  let node = document.createElement('div');
+                  node.className = 'satellite-node';
+                  node.innerText = `Node ${i+1}`;
+                  Object.assign(node.style, pos);
+                  root.appendChild(node);
+
+                  // Create connection line
+                  let line = document.createElement('div');
+                  line.className = 'connection-line';
+                  // Simple math to position line from center to node would go here, 
+                  // but for visual flair we'll just animate them appearing
+                  root.appendChild(line);
+                  
+                  gsap.to(node, { scale: 1, opacity: 1, duration: 0.5, delay: i * 0.1 });
+                  
+                  // Pulse effect
+                  gsap.to(node, { 
+                      boxShadow: "0 0 20px var(--cyan)", 
+                      duration: 1.5, 
+                      yoyo: true, 
+                      repeat: -1, 
+                      delay: i * 0.2 
+                  });
+              });
+          })
+          
+          .to(".central-node", { 
+              rotation: 360, 
+              duration: 10, 
+              repeat: -1, 
+              ease: "none" 
+          }, "network-spin")
+          
+          .to(".scene-3", { opacity: 0, duration: 1, delay: 2 })
+          .set(".scene-3", { visibility: "hidden" });
+
+        // --- ACT 4: FINAL CTA ---
+        tl.set(".scene-4", { visibility: "visible" })
+          .from(".final-cta", { scale: 0.8, opacity: 0, duration: 1, ease: "back.out(1.2)" })
+          .from(".final-headline", { y: 30, opacity: 0, duration: 0.8 }, "-=0.5")
+          .from(".btn-glow", { y: 20, opacity: 0, duration: 0.8 }, "-=0.6")
+          .to(".btn-glow", { 
+              scale: 1.05, 
+              boxShadow: "0 0 50px var(--primary)", 
+              duration: 1.5, 
+              yoyo: true, 
+              repeat: -1 
+          });
+
+        // Progress Bar Logic
+        tl.progress(0); // Start at 0
+        const totalDuration = tl.duration();
+        
+        gsap.to(".progress-bar", {
+            width: "100%",
+            duration: totalDuration,
+            ease: "none"
+        });
+
+        function showReplay() {
+            gsap.to(".replay-btn", { opacity: 1, y: 0, duration: 0.5 });
+        }
+
+        function restartSequence() {
+            gsap.killTweensOf("*"); // Kill all active tweens
+            gsap.set("*", { clearProps: "all" }); // Reset styles
+            
+            // Reload page is the cleanest way to reset complex state without rewriting reset logic for every element
+            location.reload(); 
+        }
+
+    </script>
+</body>
+</html>
